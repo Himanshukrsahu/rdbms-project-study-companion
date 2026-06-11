@@ -1,0 +1,99 @@
+# Lucifer Coaching – Oracle Backend Setup
+
+## 📁 File Structure
+
+```
+lucifer_coaching/
+├── schema.sql        ← Run once in SQL*Plus to create tables
+├── config.php        ← DB credentials (edit before deploying)
+├── login.php         ← Handles login POST requests
+├── register.php      ← Handles registration POST requests
+├── auth_check.php    ← Include on protected pages
+├── logout.php        ← Destroys session, redirects to login
+├── login.html        ← Your login/register UI (updated)
+└── dashboard.html    ← Your dashboard UI (copy here)
+```
+
+---
+
+## ⚙️ Prerequisites
+
+| Requirement | Details |
+|---|---|
+| PHP | 8.1+ |
+| PHP Extension | `php-oci8` (Oracle OCI8) |
+| Oracle Client | Oracle Instant Client 19c+ |
+| Oracle DB | Oracle XE / 19c / 21c |
+| Web Server | Apache / Nginx (or `php -S localhost:8000`) |
+
+---
+
+## 🚀 Setup Steps
+
+### 1. Create the Database Schema
+
+Open SQL*Plus and run the schema:
+
+```sql
+sqlplus your_user/your_pass@XE @schema.sql
+```
+
+This creates:
+- `users` table with sequence + trigger for auto-increment ID
+- `remember_tokens` table (optional, for "remember me")
+
+### 2. Configure Database Credentials
+
+Edit `config.php`:
+
+```php
+define('ORA_USER', 'your_username');
+define('ORA_PASS', 'your_password');
+define('ORA_DSN',  'localhost/XE');   // or //host:1521/ORCLCDB
+```
+
+### 3. Install OCI8 PHP Extension
+
+**Ubuntu/Debian:**
+```bash
+sudo apt install php-oci8
+```
+
+**PECL (manual):**
+```bash
+pecl install oci8
+echo "extension=oci8.so" >> /etc/php/8.x/apache2/php.ini
+```
+
+### 4. Deploy Files
+
+Copy all files into your web server's document root (e.g. `/var/www/html/lucifer_coaching/`).
+
+Place `dashboard.html` in the same folder.
+
+### 5. Test
+
+- Open `http://localhost/lucifer_coaching/login.html`
+- Register a new account → check Oracle: `SELECT * FROM users;`
+- Log in → should redirect to `dashboard.html`
+
+---
+
+## 🔐 Security Notes
+
+- Passwords are hashed with **bcrypt** (cost 12) via `password_hash()`.
+- Sessions are regenerated on login to prevent fixation attacks.
+- All DB queries use **bind variables** — no SQL injection possible.
+- Never expose `config.php` publicly (place outside web root in production).
+
+---
+
+## 🗄️ Verify Data in SQL*Plus
+
+```sql
+-- View all registered users
+SELECT id, first_name, last_name, email, role, created_at FROM users;
+
+-- View last login times
+SELECT email, last_login FROM users ORDER BY last_login DESC;
+```
